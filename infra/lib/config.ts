@@ -7,6 +7,12 @@ export const PROD = { account: "529088263366", region: "eu-central-1" } as const
 export const REPO = { name: "Traxs/pophq", branch: "main" } as const;
 
 /**
+ * Cost allocation tag on every POP HQ stack. The account hosts other projects too, so the budget
+ * counts only resources carrying this tag ("Project" is activated as a cost allocation tag).
+ */
+export const COST_TAG = { key: "Project", value: "pophq" } as const;
+
+/**
  * The custom domain, once it is registered and its hosted zone exists (P2.1).
  *
  * Left undefined the app keeps its CloudFront name and nothing below is created, so this file is

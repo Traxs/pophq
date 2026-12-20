@@ -312,6 +312,22 @@ describe("AppStack", () => {
     });
   });
 
+  it("counts only POP HQ's tagged costs, so other projects in the account cannot trip the kill switch", () => {
+    template.hasResourceProperties("AWS::Budgets::Budget", {
+      Budget: Match.objectLike({ CostFilters: { TagKeyValue: ["user:Project$pophq"] } }),
+    });
+    // The filter only works if the resources carry the tag: check the ones that cost money.
+    for (const type of ["AWS::Lambda::Function", "AWS::DynamoDB::GlobalTable", "AWS::S3::Bucket", "AWS::CloudFront::Distribution"]) {
+      const resources = Object.entries(template.findResources(type));
+      expect(resources.length, type).toBeGreaterThan(0);
+      for (const [id, r] of resources) {
+        const props = r.Properties as Record<string, unknown> | undefined;
+        const tags = JSON.stringify(props?.Tags ?? props?.Replicas ?? props?.DistributionConfig ?? props);
+        expect(tags, `${type} ${id}`).toContain('"Key":"Project","Value":"pophq"');
+      }
+    }
+  });
+
   it("keeps the alert email out of the template", () => {
     const json = JSON.stringify(template.toJSON());
     expect(json).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);

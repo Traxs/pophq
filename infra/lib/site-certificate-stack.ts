@@ -1,7 +1,8 @@
-import { Stack, type StackProps } from "aws-cdk-lib";
+import { Stack, Tags, type StackProps } from "aws-cdk-lib";
 import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as route53 from "aws-cdk-lib/aws-route53";
 import type { Construct } from "constructs";
+import { COST_TAG } from "./config.js";
 
 export interface SiteCertificateStackProps extends StackProps {
   domainName: string;
@@ -23,6 +24,7 @@ export class SiteCertificateStack extends Stack {
 
   constructor(scope: Construct, id: string, props: SiteCertificateStackProps) {
     super(scope, id, props);
+    Tags.of(this).add(COST_TAG.key, COST_TAG.value);
 
     const zone = route53.HostedZone.fromHostedZoneAttributes(this, "Zone", {
       hostedZoneId: props.hostedZoneId,
