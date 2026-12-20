@@ -43,6 +43,7 @@ Goal: every merge to `main` deploys automatically to AWS account 529088263366 (e
   - [x] CDK ready behind `SITE` in `infra/lib/config.ts`: `PopHqSiteCertificate` stack (us-east-1, DNS-validated, apex + www), CloudFront alias, Route 53 A/AAAA alias records, Cognito callback and logout URLs for both origins during the move, cdk-nag acknowledgements for the pipeline's us-east-1 replication bucket
   - [x] Domain registered 2026-09-27 (privacy protection on all contacts), hosted zone `Z024603319A9CK1ZSXZM4`, `SITE` filled in
   - [x] FM-27: kill switch raised from $15 to $20 so the registration month (about $15 with VAT and deploys) cannot trip it
+  - [x] FM-27: every POP HQ stack carries the cost allocation tag `Project=pophq` and the budget counts only that tag, so domain registration (untagged) and the account's other projects no longer count. The account-wide cap lives outside this repo
 - [ ] P2.2 CloudFront on the flat-rate Free plan with WAF (5 rules), security headers policy (CSP, HSTS, frame-ancestors); origin verification (FM-31) is done via the CloudFront-only API key, and moves into the Lambda authorizer with P2.5
 - [ ] P2.3 Cognito user pool (Essentials): email one-time code, passkeys, self sign-up off, SMS off, deletion protection; managed login on the custom domain; limit the web client to the auth flows the hosted login needs
 - [ ] P2.4 SES: domain verification, DKIM/SPF/DMARC, production access (FM-32)

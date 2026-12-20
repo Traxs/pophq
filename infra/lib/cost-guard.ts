@@ -8,7 +8,7 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as subs from "aws-cdk-lib/aws-sns-subscriptions";
 import * as ssm from "aws-cdk-lib/aws-ssm";
 import { Construct } from "constructs";
-import { KILL_SWITCH_ENTRY, LOCK_FILE, REPO_ROOT } from "./config.js";
+import { COST_TAG, KILL_SWITCH_ENTRY, LOCK_FILE, REPO_ROOT } from "./config.js";
 import { NODE_BUNDLING } from "./node-bundling.js";
 
 export interface CostGuardProps {
@@ -93,6 +93,8 @@ export class CostGuard extends Construct {
         budgetType: "COST",
         timeUnit: "MONTHLY",
         budgetLimit: { amount: props.monthlyBudgetUsd, unit: "USD" },
+        // Other projects share the account; without this filter their spend trips POP HQ's kill switch.
+        costFilters: { TagKeyValue: [`user:${COST_TAG.key}$${COST_TAG.value}`] },
       },
       notificationsWithSubscribers: [
         notify(alerts.topicArn, "ACTUAL", 50, "PERCENTAGE"),

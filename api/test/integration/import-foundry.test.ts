@@ -19,10 +19,13 @@ const players: BundlePlayer[] = [
   { id: "uuid-1", canonical_name: "Frostbite", game_player_id: "710000001" },
   { id: "uuid-2", canonical_name: "Blizzard", game_player_id: "710000002" },
 ];
+// Dated relative to today: the charts only show recent weeks, so fixed dates age out of the
+// window (this broke CI from December 2026 on). 21 and 10 days ago always fall in different weeks.
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 const observations: BundleObservation[] = [
-  { id: "o1", player_id: "uuid-1", metric: "combat_power", value: 8726, observed_at: "2026-09-06", precision: "date" },
-  { id: "o2", player_id: "uuid-1", metric: "combat_power", value: 9100, observed_at: "2026-09-17", precision: "date" },
-  { id: "o3", player_id: "uuid-2", metric: "combat_power", value: 5000, observed_at: "2026-09-06", precision: "date" },
+  { id: "o1", player_id: "uuid-1", metric: "combat_power", value: 8726, observed_at: daysAgo(21), precision: "date" },
+  { id: "o2", player_id: "uuid-1", metric: "combat_power", value: 9100, observed_at: daysAgo(10), precision: "date" },
+  { id: "o3", player_id: "uuid-2", metric: "combat_power", value: 5000, observed_at: daysAgo(21), precision: "date" },
 ];
 
 describe("importing a bundle", () => {
@@ -64,7 +67,6 @@ describe("importing a bundle", () => {
 
   it("feeds the charts: an imported account has a strength series", async () => {
     // Imported accounts have unknown membership, so they appear with cohort=all.
-    // Keep the fixed historical fixture inside the reporting window as real time advances.
     const res = await h.call("GET", "/metrics/alliance?metric=foundry_strength&weeks=12&cohort=all", {
       as: "officer",
       groups: ["officer"],

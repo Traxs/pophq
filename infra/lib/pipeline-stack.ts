@@ -1,4 +1,4 @@
-import { Stack, type StackProps } from "aws-cdk-lib";
+import { Stack, Tags, type StackProps } from "aws-cdk-lib";
 import * as codebuild from "aws-cdk-lib/aws-codebuild";
 import { PipelineType } from "aws-cdk-lib/aws-codepipeline";
 import * as codestarconnections from "aws-cdk-lib/aws-codestarconnections";
@@ -6,7 +6,7 @@ import * as pipelines from "aws-cdk-lib/pipelines";
 import type { Construct } from "constructs";
 import { S3_GRANT_ACTIONS, acknowledge, acknowledgeEach } from "./nag.js";
 import { AppStage } from "./app-stage.js";
-import { REPO } from "./config.js";
+import { COST_TAG, REPO } from "./config.js";
 
 export interface PipelineStackProps extends StackProps {
   webAssetPath: string;
@@ -21,6 +21,7 @@ export interface PipelineStackProps extends StackProps {
 export class PipelineStack extends Stack {
   constructor(scope: Construct, id: string, props: PipelineStackProps) {
     super(scope, id, props);
+    Tags.of(this).add(COST_TAG.key, COST_TAG.value);
 
     // Approved against the GitHub App installation on the Traxs organization (which owns the
     // repo). An installation on a personal account can read the repo but sends no push events.

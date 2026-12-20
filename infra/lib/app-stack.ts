@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CfnOutput, Duration, RemovalPolicy, Stack, type CfnElement, type StackProps } from "aws-cdk-lib";
+import { CfnOutput, Duration, RemovalPolicy, Stack, Tags, type CfnElement, type StackProps } from "aws-cdk-lib";
 import type * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as route53 from "aws-cdk-lib/aws-route53";
 import * as targets from "aws-cdk-lib/aws-route53-targets";
@@ -24,7 +24,7 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as cr from "aws-cdk-lib/custom-resources";
 import type { Construct } from "constructs";
 import { S3_GRANT_ACTIONS, acknowledge, acknowledgeEach } from "./nag.js";
-import { ALERT_EMAIL_PARAMETER, API_ENTRY, HISTORY_ENTRY, LOCK_FILE, LOGIN_ASSETS, REPO_ROOT } from "./config.js";
+import { ALERT_EMAIL_PARAMETER, API_ENTRY, COST_TAG, HISTORY_ENTRY, LOCK_FILE, LOGIN_ASSETS, REPO_ROOT } from "./config.js";
 import { CostGuard } from "./cost-guard.js";
 import { NODE_BUNDLING } from "./node-bundling.js";
 import { viewerRequestCode } from "./viewer-request.js";
@@ -54,6 +54,7 @@ export class AppStack extends Stack {
 
   constructor(scope: Construct, id: string, props: AppStackProps) {
     super(scope, id, props);
+    Tags.of(this).add(COST_TAG.key, COST_TAG.value);
 
     // Keep in sync with api/src/data/table.ts.
     const table = new dynamodb.TableV2(this, "Table", {
@@ -132,8 +133,8 @@ export class AppStack extends Stack {
 
     const guard = new CostGuard(this, "CostGuard", {
       monthlyBudgetUsd: 10,
-      // $20 leaves room for the $8 (plus VAT) pophq.fyi registration and renewal in the month it
-      // lands; normal months stay near $5 (FM-27).
+      // The budget counts only COST_TAG resources, so neither the pophq.fyi registration (FM-27) nor
+      // the account's other projects count any more; $20 stays as headroom. Normal months stay near $5.
       tripAtUsd: 20,
       alertEmailParameter: ALERT_EMAIL_PARAMETER,
     });
