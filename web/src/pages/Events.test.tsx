@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EventMember } from "../api";
+import { EventBreakdownTable } from "../components/EventBreakdownTable";
 import { EventResponseStatus } from "../components/EventResponseStatus";
 import { PlayerIdentityLabel } from "../components/PlayerIdentityLabel";
 
@@ -51,5 +52,22 @@ describe("event response status", () => {
     expect(html.match(/Wee Gobshite/g)).toHaveLength(2);
     expect(html).toContain("815153409");
     expect(html).toContain("495767784");
+  });
+});
+
+describe("answer breakdown table", () => {
+  const rows = [{ ...member(), power: 120_000_000 }];
+
+  it("offers sorting by total power in a Foundry", () => {
+    const html = renderToStaticMarkup(<EventBreakdownTable members={rows} pending={false} kind="foundry" sessions={sessions} />);
+    expect(html).toContain("Total power");
+    expect(html.match(/class="th-btn"/g)).toHaveLength(3);
+    expect(html).toContain("120M total power");
+  });
+
+  it("leaves the other events as they were", () => {
+    const html = renderToStaticMarkup(<EventBreakdownTable members={rows} pending={false} kind="canyon" sessions={sessions} />);
+    expect(html).not.toContain("Total power");
+    expect(html).not.toContain("th-btn");
   });
 });

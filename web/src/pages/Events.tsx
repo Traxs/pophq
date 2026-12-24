@@ -2,18 +2,15 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, type Answer, type EventDetail, type EventListItem, type EventKind, type EventMember } from "../api";
 import { ErrorBanner } from "../components/Chrome";
 import { ActiveEventRail } from "../components/ActiveEventRegistration";
-import { EventResponseStatus } from "../components/EventResponseStatus";
-import { PlayerIdentityLabel } from "../components/PlayerIdentityLabel";
+import { EventBreakdownTable } from "../components/EventBreakdownTable";
 import { EventSignupShare } from "../components/EventSignupShare";
 import { EventPersonalPerformance } from "../components/EventPersonalPerformance";
 import { RegistrationRolePicker } from "../components/RegistrationRolePicker";
 import { Sheet } from "../components/Sheet";
 import { useToast } from "../components/Toast";
-import { compact, eventDayTime, eventTime, full, relativeDay, untilText } from "../format";
-import { latestKnown, sortForBreakdown, totalsOf, valueOf } from "../eventBreakdown";
+import { eventDayTime, eventTime, full, untilText } from "../format";
 import { withEventAnswer } from "../eventAnswers";
 import { defaultEventSessions, isLegionEvent } from "../eventSetup";
-import { isReportOverdue } from "../rules";
 import {
   DEFAULT_EVENT_HOURS,
   eventEndsAt,
@@ -663,83 +660,9 @@ function EventBreakdown({ detail }: { detail: EventDetail }) {
       {shown.length === 0 ? (
         <p className="muted small">Nobody in this group.</p>
       ) : (
-        <BreakdownTable members={shown} pending={filter === "pending"} kind={detail.kind} sessions={detail.sessions} />
+        <EventBreakdownTable members={shown} pending={filter === "pending"} kind={detail.kind} sessions={detail.sessions} />
       )}
     </div>
-  );
-}
-
-
-/** One answer group as a table, ordered by alliance rank and then the relevant event strength. */
-function BreakdownTable({
-  members,
-  pending,
-  kind,
-  sessions,
-}: {
-  members: EventMember[];
-  pending: boolean;
-  kind: EventKind;
-  sessions: EventDetail["sessions"];
-}) {
-  // Foundry uses Foundry strength; Canyon and the other event types use city power. Within each
-  // alliance rank, the table sorts by the same metric it shows.
-  const foundry = kind === "foundry";
-  const metric = foundry ? "foundry" : "power";
-  const rows = sortForBreakdown(members, metric);
-  const totals = totalsOf(rows, metric);
-
-  return (
-    <>
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col">Member</th>
-              <th scope="col">Rank</th>
-              <th scope="col">Response</th>
-              <th scope="col" className="num">
-                {foundry ? "Foundry" : "Power"}
-              </th>
-              <th scope="col" className="num">
-                Attendance
-              </th>
-              {/* People who answered are judged on when; people who did not, on whether they are
-                  around at all. */}
-              <th scope="col">{pending ? "Last report" : "Answered"}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((m) => {
-              const attendance = latestKnown(m.attendanceTrend);
-              return (
-                <tr key={m.playerId}>
-                  <td><PlayerIdentityLabel name={m.name} playerId={m.playerId} /></td>
-                  <td className="muted">{m.rank ?? "–"}</td>
-                  <td><EventResponseStatus member={m} sessions={sessions} /></td>
-                  <td className="num">{valueOf(m, metric) === null ? "–" : full(valueOf(m, metric)!)}</td>
-                  <td className="num">{attendance === undefined ? "–" : `${Math.round(attendance * 100)}%`}</td>
-                  <td className={pending && isReportOverdue(m.lastReportAt) ? "delta-down" : undefined}>
-                    {pending
-                      ? m.lastReportAt
-                        ? relativeDay(m.lastReportAt)
-                        : "never"
-                      : m.answeredAt
-                        ? relativeDay(m.answeredAt)
-                        : "–"}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="muted small">
-        {totals.people} {totals.people === 1 ? "person" : "people"} · {compact(totals.strength)}{" "}
-        {foundry ? "Foundry strength" : "power"}
-        {totals.missing > 0 && ` · ${totals.missing} never reported it`}
-      </p>
-    </>
   );
 }
 

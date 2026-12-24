@@ -23,10 +23,12 @@ import { EventSignupShare } from "../components/EventSignupShare";
 import { EventPersonalPerformance } from "../components/EventPersonalPerformance";
 import { RegistrationRolePicker } from "../components/RegistrationRolePicker";
 import { LineChart } from "../components/LineChart";
+import { SortHeader } from "../components/SortHeader";
 import { useToast } from "../components/Toast";
 import { registrationRolePresentation } from "../eventRegistrationRole";
 import { MiniChart } from "../components/MiniChart";
 import { compact, dayTime, eventDayTime, eventTime, full, relativeDay, shortDate, untilText } from "../format";
+import { sortFoundryMembers, type BreakdownMetric } from "../eventBreakdown";
 import { countDraft, draftFor, entriesToPublish, type LineupDraftRow } from "../lineup";
 import { navigate } from "../router";
 import { levelRank } from "../rules";
@@ -1544,6 +1546,7 @@ function OfficerTable({ event, members }: { event: EventDetail; members: EventMe
   const started = Date.parse(event.startsAt) <= Date.now();
   const [saving, setSaving] = useState<string | null>(null);
   const [view, setView] = useState<"planning" | "troops">("planning");
+  const [sort, setSort] = useState<BreakdownMetric>("foundry");
 
   const mark = async (member: EventMember, status: AttendanceStatus) => {
     setSaving(member.playerId);
@@ -1576,9 +1579,7 @@ function OfficerTable({ event, members }: { event: EventDetail; members: EventMe
     };
   });
 
-  const ordered = [...members].toSorted(
-    (a, b) => (b.foundryStrength ?? -1) - (a.foundryStrength ?? -1) || a.name.localeCompare(b.name),
-  );
+  const ordered = sortFoundryMembers(members, sort);
 
   return (
     <section className="card stack" aria-labelledby="who-title">
@@ -1611,18 +1612,14 @@ function OfficerTable({ event, members }: { event: EventDetail; members: EventMe
               <th scope="col">Member</th>
               <th scope="col">Answer</th>
               <th scope="col">Lineup</th>
-              <th scope="col" className="num">
-                Foundry
-              </th>
+              <SortHeader label="Foundry" className="num" active={sort === "foundry"} onSort={() => setSort("foundry")} />
               <th scope="col" title="Foundry strength at the end of each of the last six months">
                 Strength 6m
               </th>
               <th scope="col" title="Attendance, averaged over each month and the two before it">
                 Attendance 6m
               </th>
-              <th scope="col" className="num">
-                Power
-              </th>
+              <SortHeader label="Total power" className="num" active={sort === "power"} onSort={() => setSort("power")} />
               <th scope="col">Furnace</th>
               <th scope="col">{started ? "Turned up" : "Last report"}</th>
             </tr>
