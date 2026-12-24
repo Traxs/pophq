@@ -39,6 +39,19 @@ export function sortForBreakdown(members: readonly EventMember[], metric: Breakd
   );
 }
 
+/**
+ * How an officer orders a Foundry list. "rank" is the default order above; the other two ignore
+ * alliance rank and put the highest number first.
+ */
+export type FoundrySort = "rank" | BreakdownMetric;
+
+export function sortFoundryMembers(members: readonly EventMember[], sort: FoundrySort): EventMember[] {
+  if (sort === "rank") return sortForBreakdown(members, "foundry");
+  return [...members].toSorted(
+    (a, b) => (valueOf(b, sort) ?? -1) - (valueOf(a, sort) ?? -1) || a.name.localeCompare(b.name),
+  );
+}
+
 /** Totals under the table: what this group is worth, and how much of it is unknown. */
 export interface GroupTotals {
   people: number;

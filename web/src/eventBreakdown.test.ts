@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EventMember } from "./api";
-import { latestKnown, sortForBreakdown, totalsOf } from "./eventBreakdown";
+import { latestKnown, sortForBreakdown, sortFoundryMembers, totalsOf } from "./eventBreakdown";
 
 const member = (over: Partial<EventMember> & { name: string }): EventMember => ({
   playerId: `10000000${over.name.length}`,
@@ -99,6 +99,33 @@ describe("sortForBreakdown", () => {
     const input = [member({ name: "A", rank: "R2", foundryStrength: 1 }), member({ name: "B", rank: "R3", foundryStrength: 9 })];
     sortForBreakdown(input, "foundry");
     expect(input.map((m) => m.name)).toEqual(["A", "B"]);
+  });
+});
+
+describe("sortFoundryMembers", () => {
+  const roster = [
+    member({ name: "Officer", rank: "R4", foundryStrength: 10, power: 500 }),
+    member({ name: "Whale", rank: "R2", foundryStrength: 50, power: 900 }),
+    member({ name: "Fighter", rank: "R3", foundryStrength: 90, power: 100 }),
+    member({ name: "Unreported", rank: "R5" }),
+  ];
+  const names = (sort: Parameters<typeof sortFoundryMembers>[1]) => sortFoundryMembers(roster, sort).map((m) => m.name);
+
+  it("sorts by total power across ranks, with unreported power last", () => {
+    expect(names("power")).toEqual(["Whale", "Officer", "Fighter", "Unreported"]);
+  });
+
+  it("sorts by Foundry strength across ranks", () => {
+    expect(names("foundry")).toEqual(["Fighter", "Whale", "Officer", "Unreported"]);
+  });
+
+  it("keeps alliance rank first by default", () => {
+    expect(names("rank")).toEqual(["Unreported", "Officer", "Fighter", "Whale"]);
+  });
+
+  it("breaks equal power by name", () => {
+    const tied = [member({ name: "Zeta", power: 5 }), member({ name: "Alpha", power: 5 })];
+    expect(sortFoundryMembers(tied, "power").map((m) => m.name)).toEqual(["Alpha", "Zeta"]);
   });
 });
 
